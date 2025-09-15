@@ -303,11 +303,64 @@
     </div>
 
     <script>
-        // API Base URL - Replace with your Render URL when deployed
-        // For development, we'll use a mock API since the backend might not be ready
-        const API_BASE = window.location.hostname === 'localhost' 
-            ? 'http://localhost:5000/api' 
-            : 'https://your-render-app.onrender.com/api';
+        // Mock API for demonstration - in a real app, this would connect to your Node.js backend
+        class MockAPI {
+            constructor() {
+                this.items = JSON.parse(localStorage.getItem('lostFoundItems')) || [
+                    {
+                        id: '1',
+                        itemName: 'iPhone 12 Pro',
+                        description: 'Black iPhone with a blue case',
+                        location: 'Student Center',
+                        status: 'lost',
+                        contact: 'john@example.com',
+                        date: '2023-10-15T14:48:00.000Z'
+                    },
+                    {
+                        id: '2',
+                        itemName: 'Wallet',
+                        description: 'Brown leather wallet with credit cards',
+                        location: 'Library - 2nd floor',
+                        status: 'found',
+                        contact: 'info@library.com',
+                        date: '2023-10-14T09:22:00.000Z'
+                    },
+                    {
+                        id: '3',
+                        itemName: 'Water Bottle',
+                        description: 'Silver Hydro Flask with stickers',
+                        location: 'Gym',
+                        status: 'lost',
+                        contact: 'sarah@example.com',
+                        date: '2023-10-16T17:30:00.000Z'
+                    }
+                ];
+            }
+
+            async getItems() {
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 300));
+                return this.items;
+            }
+
+            async addItem(item) {
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                const newItem = {
+                    ...item,
+                    id: Date.now().toString(),
+                    date: new Date().toISOString()
+                };
+                
+                this.items.unshift(newItem);
+                localStorage.setItem('lostFoundItems', JSON.stringify(this.items));
+                return newItem;
+            }
+        }
+
+        // Initialize the mock API
+        const api = new MockAPI();
 
         // DOM elements
         const itemForm = document.getElementById('itemForm');
@@ -331,67 +384,19 @@
         });
 
         // Load items on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            // Try to load from the API first
-            loadItemsFromAPI().catch(() => {
-                // If API fails, load sample data
-                loadSampleData();
-            });
-        });
+        document.addEventListener('DOMContentLoaded', loadItems);
 
         // Functions
-        async function loadItemsFromAPI() {
+        async function loadItems() {
             try {
                 showLoading();
-                const response = await fetch(`${API_BASE}/items`);
-                
-                if (!response.ok) {
-                    throw new Error('API not available');
-                }
-                
-                const items = await response.json();
+                const items = await api.getItems();
                 allItems = items;
                 displayItems(items);
             } catch (error) {
-                console.error('Error loading items from API:', error);
-                throw error; // Rethrow to be caught by the caller
+                console.error('Error loading items:', error);
+                showError('Failed to load items. Please check your connection.');
             }
-        }
-
-        function loadSampleData() {
-            // Sample data for demonstration
-            allItems = [
-                {
-                    _id: '1',
-                    itemName: 'iPhone 12 Pro',
-                    description: 'Black iPhone with a blue case',
-                    location: 'Student Center',
-                    status: 'lost',
-                    contact: 'john@example.com',
-                    date: '2023-10-15T14:48:00.000Z'
-                },
-                {
-                    _id: '2',
-                    itemName: 'Wallet',
-                    description: 'Brown leather wallet with credit cards',
-                    location: 'Library - 2nd floor',
-                    status: 'found',
-                    contact: 'info@library.com',
-                    date: '2023-10-14T09:22:00.000Z'
-                },
-                {
-                    _id: '3',
-                    itemName: 'Water Bottle',
-                    description: 'Silver Hydro Flask with stickers',
-                    location: 'Gym',
-                    status: 'lost',
-                    contact: 'sarah@example.com',
-                    date: '2023-10-16T17:30:00.000Z'
-                }
-            ];
-            
-            displayItems(allItems);
-            showMessage('Using sample data. Backend not connected.', 'warning');
         }
 
         function displayItems(items) {
@@ -438,46 +443,19 @@
             };
             
             try {
-                // Try to send to API
-                const response = await fetch(`${API_BASE}/items`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(newItem)
-                });
-                
-                if (response.ok) {
-                    // Reset form
-                    itemForm.reset();
-                    
-                    // Reload items
-                    loadItemsFromAPI().catch(() => {
-                        // If API fails, add to sample data
-                        newItem._id = Date.now().toString();
-                        newItem.date = new Date().toISOString();
-                        allItems.unshift(newItem);
-                        displayItems(allItems);
-                    });
-                    
-                    // Show success message
-                    showMessage('Item reported successfully!');
-                } else {
-                    throw new Error('API not available');
-                }
-            } catch (error) {
-                console.error('Error adding item to API:', error);
-                
-                // Fallback: Add to local sample data
-                newItem._id = Date.now().toString();
-                newItem.date = new Date().toISOString();
-                allItems.unshift(newItem);
-                displayItems(allItems);
+                await api.addItem(newItem);
                 
                 // Reset form
                 itemForm.reset();
                 
-                showMessage('Item added locally. Backend not connected.', 'warning');
+                // Reload items
+                loadItems();
+                
+                // Show success message
+                showMessage('Item reported successfully!');
+            } catch (error) {
+                console.error('Error adding item:', error);
+                showError('Failed to report item. Please try again.');
             }
         }
 
@@ -500,15 +478,23 @@
             `;
         }
 
-        function showMessage(message, type = 'success') {
+        function showError(message) {
+            itemsList.innerHTML = `
+                <div class="no-items">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>${message}</p>
+                    <button onclick="loadItems()" style="margin-top: 15px; width: auto;">Try Again</button>
+                </div>
+            `;
+        }
+
+        function showMessage(message) {
             const messageEl = document.createElement('div');
-            const bgColor = type === 'success' ? '#2ecc71' : '#f39c12';
-            
             messageEl.style.cssText = `
                 position: fixed;
                 top: 20px;
                 right: 20px;
-                background: ${bgColor};
+                background: #2ecc71;
                 color: white;
                 padding: 15px 25px;
                 border-radius: 8px;
