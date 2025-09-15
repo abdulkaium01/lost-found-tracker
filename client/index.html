@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lost & Found Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Lost & Found Tracker</h1>
+      <p>Report and search for lost items</p>
+    </header>
+
+    <div class="form-section">
+      <h2>Report an Item</h2>
+      <form id="itemForm">
+        <div class="form-group">
+          <label for="itemName">Item Name:</label>
+          <input type="text" id="itemName" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="description">Description:</label>
+          <textarea id="description" required></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label for="location">Location:</label>
+          <input type="text" id="location" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="status">Status:</label>
+          <select id="status" required>
+            <option value="lost">Lost</option>
+            <option value="found">Found</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="contact">Contact Info:</label>
+          <input type="text" id="contact" required>
+        </div>
+        
+        <button type="submit">Submit</button>
+      </form>
+    </div>
+
+    <div class="items-section">
+      <h2>Lost & Found Items</h2>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="lost">Lost</button>
+        <button class="filter-btn" data-filter="found">Found</button>
+      </div>
+      <div id="itemsList" class="items-list"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
